@@ -34,30 +34,47 @@ $('pasteImage').addEventListener('click',()=>{
 $('pasteImage').addEventListener('keydown',e=>{
   if(e.key==='Enter'||e.key===' '){e.preventDefault();$('imageStatus').textContent='클립보드 이미지를 복사한 뒤 붙여넣기를 선택하세요.'}
 });
+function useImageUrl(raw){
+  let url;
+  try{url=new URL(raw)}catch{return false}
+  if(!['http:','https:'].includes(url.protocol))return false;
+  $('imageStatus').textContent='복사된 이미지 주소를 확인하고 있어요…';
+  const probe=new Image();
+  probe.onload=()=>{pic=url.href;$('imageStatus').textContent='복사한 이미지가 추가됐어요.';say('사진을 추가했어요.')};
+  probe.onerror=()=>{$('imageStatus').textContent='복사된 주소가 이미지 파일이 아니거나 접근이 제한돼요. 사진 파일 첨부를 이용해 주세요.'};
+  probe.referrerPolicy='no-referrer';
+  probe.src=url.href;
+  return true;
+}
+function useClipboardPayload(data){
+  const files=[...(data?.files||[])],items=[...(data?.items||[])];
+  let file=files.find(f=>f.type?.startsWith('image/'));
+  if(!file){const item=items.find(i=>i.type?.startsWith('image/'));if(item)file=item.getAsFile()}
+  if(file){useImageFile(file);return true}
+  const html=data?.getData('text/html')||'';
+  if(html){
+    try{
+      const doc=new DOMParser().parseFromString(html,'text/html');
+      const img=doc.querySelector('img[src]');
+      if(img?.src&&useImageUrl(img.src))return true;
+    }catch{}
+  }
+  const plain=(data?.getData('text/plain')||'').trim();
+  if(/^https?:\\/\\//i.test(plain)&&useImageUrl(plain))return true;
+  return false;
+}
 $('pasteImage').addEventListener('paste',e=>{
   e.preventDefault();
-  const data=e.clipboardData;
-  const files=[...(data?.files||[])];
-  const items=[...(data?.items||[])];
-  let file=files.find(f=>f.type&&f.type.startsWith('image/'));
-  if(!file){
-    const item=items.find(i=>i.type&&i.type.startsWith('image/'));
-    if(item)file=item.getAsFile();
+  if(!useClipboardPayload(e.clipboardData)){
+    $('imageStatus').textContent='네이버에서 복사한 항목에 이미지 파일이나 이미지 주소가 포함되지 않았어요. 이미지 파일 첨부를 이용해 주세요.';
   }
-  if(file){useImageFile(file);return}
-  const html=data?.getData('text/html')||'';
-  const match=html.match(/<img[^>]+src=["'](data:image\\/[^"']+)["']/i);
-  if(match){
-    try{const parts=match[1].split(',');const mime=parts[0].match(/data:(.*?);/)[1];const bin=atob(parts[1]);const bytes=Uint8Array.from(bin,c=>c.charCodeAt(0));useImageFile(new File([bytes],'pasted-image',{type:mime}));return}catch{}
-  }
-  $('imageStatus').textContent='이미지로 붙여넣을 수 있는 항목을 찾지 못했어요. 사진 앱에서 사진을 복사한 뒤 다시 붙여넣어 주세요.';
 });
 document.addEventListener('paste',e=>{
   if(!$('overlay').classList.contains('show'))return;
   if(e.target===$('url')||e.target===$('name')||e.target===$('brand')||e.target===$('note'))return;
-  const items=e.clipboardData?.items||[];
-  for(const item of items){if(item.type&&item.type.startsWith('image/')){e.preventDefault();useImageFile(item.getAsFile());return}}
+  if(useClipboardPayload(e.clipboardData))e.preventDefault();
 });
+
 $('fetchMeta').onclick=async()=>{
   const url=$('url').value.trim(),btn=$('fetchMeta'),status=$('fetchStatus');
   if(!/^https?:\/\//i.test(url)){status.textContent='먼저 올바른 상품 링크를 입력해 주세요.';return}
