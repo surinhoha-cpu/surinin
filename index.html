@@ -24,7 +24,7 @@ function close(){ $('overlay').classList.remove('show');editing=null;pic=''}
 $('add').onclick=()=>open();$('close').onclick=$('cancel').onclick=close;$('overlay').onclick=e=>{if(e.target===$('overlay'))close()};$('image').onchange=e=>{let f=e.target.files[0];if(!f)return;if(f.size>2*1024*1024){say('사진은 2MB 이하로 선택해 주세요.');e.target.value='';return}let r=new FileReader();r.onload=()=>pic=r.result;r.readAsDataURL(f)};
 $('fetchMeta').onclick=async()=>{
   const url=$('url').value.trim(),btn=$('fetchMeta'),status=$('fetchStatus');
-  if(!/^https?:\\/\\//i.test(url)){status.textContent='먼저 올바른 상품 링크를 입력해 주세요.';return}
+  if(!/^https?:\/\//i.test(url)){status.textContent='먼저 올바른 상품 링크를 입력해 주세요.';return}
   btn.disabled=true;btn.textContent='가져오는 중…';status.textContent='상품 페이지에서 이름·가격·사진을 찾고 있어요.';
   try{
     const res=await fetch('https://qmrqgznfznuklgyedtwe.supabase.co/functions/v1/product-metadata',{
