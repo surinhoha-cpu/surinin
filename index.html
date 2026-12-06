@@ -13,7 +13,7 @@
 <div class="overlay" id="overlay"><section class="modal"><div class="modalhead"><h2 id="heading">새 아이템 추가</h2><button class="btn" id="close">닫기</button></div><form id="form"><div class="formgrid">
 <div class="field full"><label>제품 이름 *</label><input id="name" required maxlength="90"></div><div class="field"><label>브랜드</label><input id="brand"></div><div class="field"><label>카테고리</label><select id="category"><option>패션</option><option>주얼리</option><option>뷰티</option><option>전자기기</option><option>리빙</option><option>취미</option><option>여행</option><option>기타</option></select></div>
 <div class="field"><label>통화</label><select id="currency"><option value="AUD">AUD · 호주 달러</option><option value="KRW">KRW · 원화</option></select></div><div class="field"><label>현재 가격</label><input id="price" type="number" min="0" step=".01"></div><div class="field"><label>희망 가격</label><input id="target" type="number" min="0" step=".01"></div><div class="field"><label>우선순위</label><select id="priority"><option value="normal">보통</option><option value="high">높음</option><option value="low">낮음</option></select></div><div class="field"><label>구매 상태</label><select id="state"><option value="want">구매 예정</option><option value="bought">구매 완료</option></select></div>
-<div class="field full"><label><input id="isSale" type="checkbox" style="width:auto;vertical-align:middle"> 세일 중</label><div class="formgrid"><div class="field"><label>정가</label><input id="originalPrice" type="number" min="0" step=".01" placeholder="할인 전 가격"></div><div class="field"><label>세일 종료일</label><input id="saleEndDate" type="date"></div></div><div class="fetchstatus">자동 감지가 안 되면 직접 세일 여부와 종료일을 입력할 수 있어요.</div></div><div class="field full"><label>제품 링크</label><div class="urlrow"><input id="url" type="url" placeholder="https://..." autocomplete="url"><button type="button" class="btn" id="fetchMeta">자동 불러오기</button></div><div class="fetchstatus" id="fetchStatus">링크를 붙여넣고 자동 불러오기를 눌러주세요.</div></div><div class="field full"><label>사진</label><input id="image" type="file" accept="image/*"><div id="pasteImage" tabindex="0" role="button" aria-label="사진 붙여넣기" style="margin-top:8px;padding:14px;border:1px dashed #aaa;border-radius:12px;text-align:center;color:#777;font-size:13px;outline:none">사진을 복사한 뒤 여기를 누르고 붙여넣기 하세요<br><span style="font-size:11px">이미지 파일 첨부도 계속 사용할 수 있어요 · 2MB 이하</span></div><div id="imageStatus" class="fetchstatus" aria-live="polite"></div></div><div class="field full"><label>메모</label><textarea id="note"></textarea></div></div><div class="formfoot"><button type="button" class="btn" id="delete">삭제</button><div><button type="button" class="btn" id="cancel">취소</button> <button class="btn primary">저장</button></div></div></form></section></div><div class="toast" id="toast"></div>
+<div class="field full"><label><input id="isSale" type="checkbox" style="width:auto;vertical-align:middle"> 세일 중</label><div class="formgrid"><div class="field"><label>정가</label><input id="originalPrice" type="number" min="0" step=".01" placeholder="할인 전 가격"></div><div class="field"><label>세일 종료일</label><input id="saleEndDate" type="date"></div></div><div class="fetchstatus">자동 감지가 안 되면 직접 세일 여부와 종료일을 입력할 수 있어요.</div></div><div class="field full"><label>제품 링크</label><div class="urlrow"><input id="url" type="url" placeholder="https://..." autocomplete="url"><button type="button" class="btn" id="fetchMeta">자동 불러오기</button></div><div class="fetchstatus" id="fetchStatus">링크를 붙여넣고 자동 불러오기를 눌러주세요.</div></div><div class="field full"><label>사진</label><input id="image" type="file" accept="image/*"><div id="pasteImage" tabindex="0" contenteditable="true" role="textbox" aria-multiline="false" aria-label="사진 붙여넣기" style="margin-top:8px;padding:14px;border:1px dashed #aaa;border-radius:12px;text-align:center;color:#777;font-size:13px;outline:none">사진을 복사한 뒤 여기를 눌러 붙여넣기 하세요<br><span style="font-size:11px">이미지 파일 첨부도 계속 사용할 수 있어요 · 2MB 이하</span></div><div id="imageStatus" class="fetchstatus" aria-live="polite"></div></div><div class="field full"><label>메모</label><textarea id="note"></textarea></div></div><div class="formfoot"><button type="button" class="btn" id="delete">삭제</button><div><button type="button" class="btn" id="cancel">취소</button> <button class="btn primary">저장</button></div></div></form></section></div><div class="toast" id="toast"></div>
 <script>
 const KEY='wishlist_mvp_v1', $=id=>document.getElementById(id);let items=load(),view='grid',editing=null,pic='';
 function load(){try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch{return []}}function save(){try{localStorage.setItem(KEY,JSON.stringify(items));return true}catch{say('저장 공간이 부족해요. 사진 크기를 줄여주세요.');return false}}
@@ -27,7 +27,27 @@ $('add').onclick=()=>open();$('close').onclick=$('cancel').onclick=close;$('over
   const r=new FileReader();r.onload=()=>{pic=r.result;$('imageStatus').textContent='사진이 추가됐어요.';say('사진을 추가했어요.')};r.onerror=()=>say('사진을 읽지 못했어요.');r.readAsDataURL(f);
 }
 $('image').onchange=e=>useImageFile(e.target.files[0]);
-$('pasteImage').addEventListener('click',()=>{$('imageStatus').textContent='이 영역을 길게 누르거나 붙여넣기를 선택해 주세요.'});
+async function readClipboardImage(){
+  if(!navigator.clipboard?.read){$('imageStatus').textContent='사진을 복사한 뒤 이 영역을 길게 눌러 붙여넣기를 선택하거나 키보드에서 붙여넣기를 눌러주세요.';return}
+  try{
+    const entries=await navigator.clipboard.read();
+    for(const entry of entries){
+      const type=entry.types.find(t=>t.startsWith('image/'));
+      if(type){const blob=await entry.getType(type);useImageFile(new File([blob],'pasted-image.'+(type.split('/')[1]||'png'),{type}));return}
+    }
+    $('imageStatus').textContent='클립보드에 이미지가 없어요. 사진을 복사한 뒤 다시 눌러주세요.';
+  }catch(err){
+    $('imageStatus').textContent='사진을 복사한 뒤 이 영역을 길게 눌러 붙여넣기를 선택하거나 키보드에서 붙여넣기를 눌러주세요.';
+  }
+}
+$('pasteImage').addEventListener('click',()=>{
+  $('pasteImage').focus();
+  $('imageStatus').textContent='클립보드에서 이미지를 확인하고 있어요…';
+  readClipboardImage();
+});
+$('pasteImage').addEventListener('keydown',e=>{
+  if(e.key==='Enter'||e.key===' '){e.preventDefault();readClipboardImage()}
+});
 $('pasteImage').addEventListener('paste',e=>{
   const items=e.clipboardData?.items||[];
   for(const item of items){if(item.type&&item.type.startsWith('image/')){e.preventDefault();useImageFile(item.getAsFile());return}}
