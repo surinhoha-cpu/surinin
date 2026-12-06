@@ -31,20 +31,37 @@ $('fetchMeta').onclick=async()=>{
       method:'POST',headers:{'Content-Type':'application/json','apikey':'sb_publishable_jdoOdPZHO6IGEGBa-ip3cQ_LLzKsu_h'},
       body:JSON.stringify({url})
     });
-    const data=await res.json();
+    let data;
+    try { data=await res.json(); } catch { throw new Error('상품 페이지 응답을 읽을 수 없어요.'); }
     if(!res.ok||data.error)throw new Error(data.error||'상품 정보를 가져오지 못했어요.');
-    if(data.name)$('name').value=data.name;
-    if(data.brand)$('brand').value=data.brand;
-    if(data.currency&&data.currency.toUpperCase()!=='AUD'){
-      status.textContent='이름과 사진은 가져왔어요. 가격은 사이트 통화가 '+data.currency+'라 AUD 칸에 자동 입력하지 않았어요.';
-    }else if(data.price!==''){
-      $('price').value=data.price;status.textContent='상품명·가격·사진 정보를 가져왔어요.';
-    }else{
-      status.textContent='상품명과 사진을 가져왔어요. 가격은 페이지에서 찾지 못해 직접 입력해 주세요.';
+    const found=[];
+    const productName=typeof data.name==='string'?data.name.trim():'';
+    const productBrand=typeof data.brand==='string'?data.brand.trim():'';
+    const validPrice=data.price!==''&&data.price!=null&&Number.isFinite(Number(data.price))&&Number(data.price)>=0;
+    const validImage=typeof data.image==='string'&&(data.image.startsWith('https://')||data.image.startsWith('http://'));
+    if(productName){$('name').value=productName;found.push('상품명');}
+    if(productBrand){$('brand').value=productBrand;found.push('브랜드');}
+    if(data.currency&&String(data.currency).toUpperCase()!=='AUD'){
+      found.push('가격(통화 '+data.currency+' — AUD 칸에는 미입력)');
+    }else if(validPrice){
+      $('price').value=Number(data.price);found.push('가격');
     }
-    if(data.image)pic=data.image;if(data.originalPrice!==''&&data.originalPrice!=null&&data.price!==''&&data.price!=null&&Number(data.originalPrice)>Number(data.price)){ $('isSale').checked=true;$('originalPrice').value=data.originalPrice;if(data.saleEndDate)$('saleEndDate').value=String(data.saleEndDate).slice(0,10);status.textContent+=' 세일 가격도 감지했어요.';}else if(data.saleEndDate){$('saleEndDate').value=String(data.saleEndDate).slice(0,10);}
+    if(validImage){pic=data.image;found.push('상품 사진');}
+    const validOriginal=data.originalPrice!==''&&data.originalPrice!=null&&Number.isFinite(Number(data.originalPrice))&&Number(data.originalPrice)>0;
+    if(validOriginal&&validPrice&&Number(data.originalPrice)>Number(data.price)){
+      $('isSale').checked=true;$('originalPrice').value=Number(data.originalPrice);found.push('정가');
+      if(data.saleEndDate){$('saleEndDate').value=String(data.saleEndDate).slice(0,10);found.push('세일 종료일');}
+    }else if(data.saleEndDate){
+      $('saleEndDate').value=String(data.saleEndDate).slice(0,10);found.push('세일 종료일');
+    }
     if(data.url)$('url').value=data.url;
-    say('상품 정보를 불러왔어요. 확인 후 저장해 주세요.');
+    if(found.length){
+      status.textContent='가져온 항목: '+found.join(', ')+'. 확인 후 저장해 주세요.';
+      say('가져온 항목: '+found.join(', '));
+    }else{
+      status.textContent='페이지 응답은 받았지만 상품명·가격·사진을 찾지 못했어요. 이 쇼핑몰은 자동 추출을 지원하지 않을 수 있어요.';
+      say('상품 정보를 찾지 못했어요. 직접 입력해 주세요.');
+    }
   }catch(err){status.textContent=err.message||'자동으로 가져오지 못했어요. 직접 입력해 주세요.';say('상품 정보를 가져오지 못했어요.')}
   finally{btn.disabled=false;btn.textContent='자동 불러오기'}
 };
