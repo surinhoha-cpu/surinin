@@ -42,7 +42,7 @@ $('fetchMeta').onclick=async()=>{
     }else{
       status.textContent='상품명과 사진을 가져왔어요. 가격은 페이지에서 찾지 못해 직접 입력해 주세요.';
     }
-    if(data.image)pic=data.image;if(data.originalPrice!==''&&data.originalPrice!=null&&Number(data.originalPrice)>Number(data.price)){ $('isSale').checked=true;$('originalPrice').value=data.originalPrice;if(data.saleEndDate)$('saleEndDate').value=data.saleEndDate;status.textContent+=' 세일 가격도 감지했어요.';}else if(data.saleEndDate){$('saleEndDate').value=data.saleEndDate;}
+    if(data.image)pic=data.image;if(data.originalPrice!==''&&data.originalPrice!=null&&data.price!==''&&data.price!=null&&Number(data.originalPrice)>Number(data.price)){ $('isSale').checked=true;$('originalPrice').value=data.originalPrice;if(data.saleEndDate)$('saleEndDate').value=String(data.saleEndDate).slice(0,10);status.textContent+=' 세일 가격도 감지했어요.';}else if(data.saleEndDate){$('saleEndDate').value=String(data.saleEndDate).slice(0,10);}
     if(data.url)$('url').value=data.url;
     say('상품 정보를 불러왔어요. 확인 후 저장해 주세요.');
   }catch(err){status.textContent=err.message||'자동으로 가져오지 못했어요. 직접 입력해 주세요.';say('상품 정보를 가져오지 못했어요.')}
